@@ -3,14 +3,13 @@ use cosmwasm_std::{
 };
 
 use abstract_account::AccountSudoMsg;
-
-use crate::{
+use account_base::{
+    self as base,
     error::ContractResult,
-    execute,
-    msg::{ExecuteMsg, InstantiateMsg, QueryMsg},
-    query,
-    CONTRACT_NAME, CONTRACT_VERSION,
+    msg::{InstantiateMsg, QueryMsg},
 };
+
+use crate::{execute, msg::ExecuteMsg, CONTRACT_NAME, CONTRACT_VERSION};
 
 #[entry_point]
 pub fn instantiate(
@@ -20,7 +19,7 @@ pub fn instantiate(
     msg: InstantiateMsg,
 ) -> ContractResult<Response> {
     cw2::set_contract_version(deps.storage, CONTRACT_NAME, CONTRACT_VERSION)?;
-    execute::init(deps.storage, &msg.pubkey)
+    base::execute::init(deps.storage, &msg.pubkey)
 }
 
 #[entry_point]
@@ -30,10 +29,10 @@ pub fn sudo(deps: DepsMut, _env: Env, msg: AccountSudoMsg) -> ContractResult<Res
             sign_bytes,
             credential,
             ..
-        } => execute::before_tx(deps.as_ref(), &sign_bytes, &credential),
+        } => base::execute::before_tx(deps.as_ref(), &sign_bytes, &credential),
         AccountSudoMsg::AfterTx {
             ..
-        } => execute::after_tx(),
+        } => base::execute::after_tx(),
     }
 }
 
@@ -54,6 +53,6 @@ pub fn execute(
 #[entry_point]
 pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
     match msg {
-        QueryMsg::Pubkey {} => to_binary(&query::pubkey(deps.storage)?),
+        QueryMsg::Pubkey {} => to_binary(&base::query::pubkey(deps.storage)?),
     }
 }
